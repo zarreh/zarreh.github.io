@@ -1,0 +1,70 @@
+---
+title: "Forecast-to-Floor"
+headline: "From a daily orders forecast to a warehouse staffing plan, with an AI analyst on top."
+summary: "A backtested demand forecast for seven e-grocery warehouses, a two-stage stochastic staffing optimization built on its uncertainty, and an AI analyst that answers from the same database. It explains every forecast day with exact SHAP values and re-solves staffing what-ifs live."
+domains: [retail]
+capabilities: [forecasting, optimization, agents, ml]
+status: live
+featured: true
+order: 0
+cover: ../../assets/images/work/forecast_to_floor.png
+coverAlt: "Forecast-to-Floor dashboard overview with the Floor Analyst prompt box and the forecast, optimize and explain steps"
+links:
+  demo: https://f2f.zarreh.ai/
+  docs: https://docs-f2f.zarreh.ai/
+  repo: https://github.com/zarreh/forecast-to-floor
+metrics:
+  - { value: "4.64%", label: "WMAPE on held-back backtest origins (bias −0.3%)" }
+  - { value: "0.4%", label: "lower out-of-sample cost from the stochastic plan" }
+  - { value: "13", label: "typed, read-only tools for the AI analyst" }
+  - { value: "18 / 18", label: "analyst evaluation cases pass" }
+stack: [LightGBM, XGBoost, Temporal Fusion Transformer, AutoARIMA & Prophet, TreeSHAP, Optuna, MLflow, Pyomo + HiGHS, LangGraph, FastAPI + AG-UI, React, PostgreSQL, Docker]
+scopeNote: "A portfolio project on the public Rohlik Orders Forecasting Challenge data (Kaggle, 2024). Labour costs, productivity and capacities are synthetic placeholders, so the euro amounts are illustrative. The Kaggle test score is still pending, so every accuracy figure is a backtest estimate."
+date: 2026-12-08
+---
+
+## Why it exists
+
+An e-grocery warehouse has to decide weeks ahead how many people to put on the floor. Rosters are commitments, while demand is uncertain. If you staff to the point forecast, you pay for overtime and temp workers whenever demand comes in high. If you over-staff, you pay for idle hours. Most forecasting projects stop at the accuracy table, and most staffing models assume the forecast is right.
+
+This project connects the two. It forecasts daily orders for seven Rohlik warehouses in Czechia, Germany and Hungary, turns the forecast's uncertainty into a staffing plan, and adds an AI analyst that explains every number from the same database.
+
+## How it works
+
+<Flow
+  steps={[
+    { label: "Orders, holidays, shutdowns", kind: "input", note: "7 warehouses, 2020–2024" },
+    { label: "Rolling-origin backtests", kind: "code", note: "5 model families, 10 origins" },
+    { label: "Ensemble forecast + SHAP", kind: "ai", note: "LightGBM · XGBoost · TFT" },
+    { label: "Demand scenarios", kind: "check", note: "residual-based, calibrated" },
+    { label: "Two-stage staffing MILP", kind: "code", note: "roster, then overtime and temps" },
+    { label: "Floor Analyst + dashboard", kind: "output", note: "13 typed tools" },
+  ]}
+/>
+
+- **Forecast.** Five model families are compared on rolling-origin backtests: LightGBM, XGBoost, a Temporal Fusion Transformer, AutoARIMA and Prophet. The ten origins are split into seven for tuning and three held back to confirm choices. The 61-day test period is used only for the final forecast. The final model gives a third each to tuned LightGBM, tuned XGBoost and the TFT, and every run is tracked in MLflow.
+- **Explain the forecast.** Each forecast day is broken down with exact TreeSHAP, converted into orders. A day's waterfall adds up to the stored forecast, and the TFT's share appears as one explicit blend term rather than a guess.
+- **Optimize.** Residuals from the backtests become correlated demand scenarios. A two-stage stochastic MILP (Pyomo + HiGHS) fixes a weekly roster of permanent workers first, then chooses overtime, temps and unmet hours for each scenario.
+- **Explain everything else.** The Floor Analyst is a LangGraph agent with 13 typed, read-only tools and guarded read-only SQL as a last resort. It answers questions about forecasts, model comparisons and staffing plans, and it can re-solve the MILP for a what-if. Each tool result is drawn as the chart that fits its shape, built from the tool's numbers rather than the model's text.
+
+## Results and honest limits
+
+- **Accuracy:** 4.64% ± 0.57 WMAPE on the three held-back origins (bias −0.3%) and 4.90% on the seven tuning origins. On the held-back origins it beats default LightGBM (4.73% ± 1.08), AutoARIMA (5.97%), the TFT alone (6.07%) and Prophet (7.00%).
+- **Staffing:** the stochastic plan is 0.2–0.4% cheaper out of sample than planning on the point forecast. It rosters 1,506 permanent workers instead of 1,552. Its advantage is largest when overtime and temps are scarce.
+- **AI analyst:** 18 of 18 evaluation cases pass. A scope guard stops off-topic questions before any tool runs, and there are call limits, guarded read-only SQL, and conversation threads that are deleted after a day without activity.
+
+<Callout type="limit">
+Labour costs are synthetic, so only relative effects are meaningful. The stochastic advantage is small, and on actual demand it won once and lost twice. Pre-holiday days are still under-forecast (11.9% WMAPE, −9.0% bias), and Munich_1, a young warehouse that ramped up fast, is the hardest series. The held-back origins were already seen before the last round of changes, so they are no longer a clean holdout. The competition's top private scores were 3.60–3.98% MAPE, below this project's estimate of 4.6–5.5%.
+</Callout>
+
+## Engineering decisions
+
+- **A level-normalized target.** The model predicts orders divided by the 14-day level at the forecast origin. Trees can't extrapolate a growing series, and the warehouses differ six-fold in size. With the raw target, the held-back WMAPE was 8.65%.
+- **The selection rule is fixed before the held-back origins are scored.** Choices are made on the tuning origins, so the held-back set doesn't become a second tuning set. That is why a single tuned model was not selected: its tuning gain didn't hold up. Comparisons use averages over several seeds, because a different random seed alone moves the score by up to 0.3 points.
+- **An equal-weight ensemble across model families.** Optimized weights overfit seven origins, and the families' errors point in different directions, so they partly cancel.
+- **The plan is evaluated out of sample.** Each plan is scored on 200 fresh scenarios and on actual demand, never on its own objective value, which would make the stochastic plan look better than it is.
+- **One Postgres database for everything.** The API, the dashboard, the agent and the documentation figures all read the same results. The server is deployed from a committed seed, so nothing is trained in production.
+
+## Who it's for
+
+For **operations, supply-chain and workforce-planning teams**, it shows how a forecast becomes a staffing decision, what planning for uncertainty is worth, and where it isn't worth much. For **data science leaders**, it is a reproducible template for forecasting work: honest backtests, a held-back set, and limits reported in the same place as the results.

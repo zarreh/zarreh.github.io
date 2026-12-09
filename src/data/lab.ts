@@ -65,12 +65,6 @@ export const labItems: LabItem[] = [
 /** Smaller open-source and competition work, linked straight to GitHub. */
 export const otherWork = [
   {
-    title: "Rohlik Orders Forecasting Challenge",
-    summary:
-      "Kaggle solution forecasting grocery delivery orders across Rohlik warehouses in Europe, for workforce and logistics planning.",
-    repo: "https://github.com/zarreh/rohlik-orders-forecasting-challenge",
-  },
-  {
     title: "MMA Fighter Analysis & Ranking",
     summary:
       "Scraping, rating and visualizing MMA fighter performance as a ranking tool for fans and analysts.",

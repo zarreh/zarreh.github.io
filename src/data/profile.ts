@@ -65,7 +65,7 @@ export const proofPoints = [
 
 export const credibility = [
   { value: "18", label: "years in engineering, data science & AI" },
-  { value: "7", label: "live AI applications you can try" },
+  { value: "8", label: "live AI applications you can try" },
   { value: "250+", label: "students taught · 4.92 / 5 rating" },
   { value: "Ph.D.", label: "research-driven engineering" },
 ] as const;
