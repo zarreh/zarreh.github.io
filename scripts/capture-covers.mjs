@@ -41,6 +41,7 @@ const targets = [
     file: "trade_surveillance_agent.png",
     wait: 4000,
   },
+  { key: "f2f", url: "https://f2f.zarreh.ai/", file: "forecast_to_floor.png", wait: 4000 },
 ];
 
 const only = process.argv.slice(2);

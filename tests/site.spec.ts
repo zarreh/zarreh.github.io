@@ -4,6 +4,7 @@ import { legacyRedirects } from "../src/data/redirects";
 const pages = [
   "/",
   "/work/",
+  "/work/forecast-to-floor/",
   "/work/credit-decisioning/",
   "/experience/",
   "/advisory/",
